@@ -65,7 +65,7 @@ final class Monitor {
 
     /// Stays the same across restarts, so that a Mac is never listed twice. Hashed, to keep the real one private.
     private static func hardwareID() -> String {
-        var id = [UInt8](repeating: 0, count: 16)
+        var id = (0..<16).map { _ in UInt8.random(in: 0...255) } // Stays random if macOS does not answer.
         var wait = timespec(tv_sec: 1, tv_nsec: 0)
         gethostuuid(&id, &wait)
         return Data(SHA256.hash(data: id)).base64EncodedString()
