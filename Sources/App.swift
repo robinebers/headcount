@@ -68,9 +68,6 @@ struct MenuView: View {
                     MacView(name: mac.name, isLive: mac.isLive, reading: mac.reading)
                 }
             }
-            if others.isEmpty {
-                Text("Open Headcount on another Mac to see it here.").foregroundStyle(.secondary)
-            }
         }
         .font(.callout)
         .padding(.horizontal, 14)
