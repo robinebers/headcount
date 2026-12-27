@@ -1,42 +1,47 @@
 import SwiftUI
 
-/// The menu bar icon, with the number of high readings as a badge cut out of its corner.
+/// The menu bar icon: a Mac saying hello, with the number of high readings in it.
 struct StatusIcon: View {
     let badge: Int
+
+    private static let size: CGFloat = 17
+    private static let dot: CGFloat = 11.4
+    private static let wave: CGFloat = 2.7
 
     @MainActor static func image(badge: Int) -> NSImage? {
         let renderer = ImageRenderer(content: StatusIcon(badge: badge))
         renderer.scale = 2
         let image = renderer.nsImage
         image?.isTemplate = true
-        image?.accessibilityDescription = badge == 0 ? "Headcount" : "Headcount, high readings: \(badge)"
+        image?.accessibilityDescription = badge == 0 ? "Sysmon" : "Sysmon, high readings: \(badge)"
         return image
     }
 
     var body: some View {
-        Image(systemName: "fanblades.fill")
-            .resizable()
-            .scaledToFit()
-            .frame(height: 17.5)
-            // Always leaves room for the badge, so that the icons next to it never move.
-            .frame(width: 26, height: 20)
-            .overlay(alignment: .bottomTrailing) {
-                if badge > 0 { number }
+        ZStack(alignment: .bottomLeading) {
+            Circle()
+                .frame(width: Self.dot, height: Self.dot)
+                .overlay {
+                    if badge > 0 {
+                        Text("\(badge)")
+                            .font(.system(size: badge > 9 ? 7 : 8.5, weight: .heavy, design: .rounded))
+                            .fixedSize()
+                            .offset(x: 0.3) // The digits sit slightly left in their own space.
+                            .blendMode(.destinationOut)
+                    }
+                }
+            // A quarter circle around the middle of the dot.
+            Path {
+                $0.addArc(
+                    center: CGPoint(x: Self.dot / 2, y: Self.size - Self.dot / 2),
+                    radius: Self.size - (Self.dot + Self.wave) / 2,
+                    startAngle: .degrees(-90), endAngle: .zero, clockwise: false
+                )
             }
-            .foregroundStyle(.black)
-            .compositingGroup()
-    }
-
-    private var number: some View {
-        ZStack {
-            Capsule().padding(-1.25).blendMode(.destinationOut)
-            Capsule()
-            Text("\(badge)")
-                .font(.system(size: 8, weight: .heavy))
-                .padding(.horizontal, 2.5)
-                .frame(minWidth: 10, minHeight: 10)
-                .blendMode(.destinationOut)
+            .stroke(style: StrokeStyle(lineWidth: Self.wave, lineCap: .round))
         }
-        .fixedSize()
+        .frame(width: Self.size, height: Self.size)
+        .foregroundStyle(.black)
+        .compositingGroup()
     }
 }
