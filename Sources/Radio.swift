@@ -7,18 +7,17 @@ final class Radio {
 
     private static let port: UInt16 = 7979
     private let socket = Darwin.socket(AF_INET, SOCK_DGRAM, 0)
-    private var source: DispatchSourceRead?
+    private let source: DispatchSourceRead
 
     init() {
+        source = DispatchSource.makeReadSource(fileDescriptor: socket, queue: .main)
         var yes: Int32 = 1
         setsockopt(socket, SOL_SOCKET, SO_BROADCAST, &yes, socklen_t(MemoryLayout<Int32>.size))
         _ = fcntl(socket, F_SETFL, O_NONBLOCK)
         Self.withAddress("0.0.0.0") { _ = bind(socket, $0, $1) }
 
-        let source = DispatchSource.makeReadSource(fileDescriptor: socket, queue: .main)
-        source.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.receive() } }
+        source.setEventHandler { [weak self] in self?.receive() }
         source.resume()
-        self.source = source
     }
 
     func send(_ data: Data, to ips: [String]) {
@@ -42,10 +41,10 @@ final class Radio {
     /// One for each network this Mac is on. Tailscale has none.
     static func broadcastAddresses() -> [String] {
         var list: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&list) == 0 else { return [] }
+        guard getifaddrs(&list) == 0, let first = list else { return [] }
         defer { freeifaddrs(list) }
-        return sequence(first: list, next: { $0?.pointee.ifa_next }).compactMap { item in
-            guard let item = item?.pointee, item.ifa_flags & UInt32(IFF_BROADCAST) != 0, item.ifa_addr?.pointee.sa_family == UInt8(AF_INET),
+        return sequence(first: first, next: \.pointee.ifa_next).map(\.pointee).compactMap { item in
+            guard item.ifa_flags & UInt32(IFF_BROADCAST) != 0, item.ifa_addr?.pointee.sa_family == UInt8(AF_INET),
                   let address = item.ifa_dstaddr else { return nil }
             return address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { String(cString: inet_ntoa($0.pointee.sin_addr)) }
         }

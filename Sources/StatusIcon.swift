@@ -10,7 +10,7 @@ struct StatusIcon: View {
     private static let waves = [1, 0.65, 0.35]
     private static let size = dot + CGFloat(waves.count) * (wave + gap)
 
-    @MainActor static func image(badge: Int) -> NSImage? {
+    static func image(badge: Int) -> NSImage? {
         let renderer = ImageRenderer(content: StatusIcon(badge: badge))
         renderer.scale = 2
         let image = renderer.nsImage
@@ -32,7 +32,7 @@ struct StatusIcon: View {
                             .blendMode(.destinationOut)
                     }
                 }
-            ForEach(Array(Self.waves.enumerated()), id: \.offset) { index, opacity in
+            ForEach(Self.waves.enumerated(), id: \.offset) { index, opacity in
                 // A quarter circle around the middle of the dot.
                 Path {
                     $0.addArc(

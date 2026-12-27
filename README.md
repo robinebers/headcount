@@ -31,7 +31,7 @@ Every 5 seconds, each Mac sends its name and readings to UDP port 7979 of:
 
 Every Mac lists the ones it hears. A Mac that goes quiet is marked as outdated, and disappears after a day.
 
-**Anyone on the same network can read this**, and it is not encrypted outside Tailscale. It contains the Mac's name and the numbers you see in the menu, nothing else. Keep that in mind on public Wi-Fi.
+**Anyone on the same network can read this**, and it is not encrypted outside Tailscale. It contains the Mac's name, a hash of its hardware ID and the numbers you see in the menu, nothing else. Keep that in mind on public Wi-Fi.
 
 "Open Screen" opens Screen Sharing, which must be turned on on the other Mac.
 

@@ -21,6 +21,7 @@ agent=~/Library/LaunchAgents/$label.plist
 new=$(mktemp -d)
 tar -xf - -C "$new"
 launchctl bootout "gui/$UID/$label" 2>/dev/null || true
+pkill -x -U "$UID" Headcount || true # A copy opened by hand would keep the port.
 while launchctl print "gui/$UID/$label" >/dev/null 2>&1; do sleep 0.2; done
 rm -rf /Applications/Headcount.app
 mv "$new/Headcount.app" /Applications/

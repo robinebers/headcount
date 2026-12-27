@@ -8,7 +8,7 @@ enum Tailscale {
             let Online: Bool
             let TailscaleIPs: [String]?
         }
-        let Peer: [String: Peer]?
+        let Peer: [String: Peer]
     }
 
     private static let paths = ["/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]
@@ -24,7 +24,7 @@ enum Tailscale {
         process.standardError = FileHandle.nullDevice
         guard (try? process.run()) != nil, let data = try? output.fileHandleForReading.readToEnd(),
               let status = try? JSONDecoder().decode(Status.self, from: data) else { return [] }
-        return (status.Peer ?? [:]).values.filter { $0.OS == "macOS" && $0.Online }
+        return status.Peer.values.filter { $0.OS == "macOS" && $0.Online }
             .compactMap { $0.TailscaleIPs?.first { $0.contains(".") } }
     }
 }

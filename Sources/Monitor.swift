@@ -13,10 +13,10 @@ struct Mac {
     let name: String
     let reading: Reading
     let ip: String
-    let heardAt: Date
+    let heardAt: ContinuousClock.Instant
 
     /// Three missed hellos in a row.
-    var isLive: Bool { heardAt.timeIntervalSinceNow > -16 }
+    var isLive: Bool { heardAt.duration(to: .now) < .seconds(16) }
 }
 
 /// Reads this Mac, says hello to the others and remembers the ones it hears.
@@ -26,8 +26,6 @@ final class Monitor {
     private(set) var reading: Reading
     /// The other Macs, by id.
     private(set) var others: [String: Mac] = [:]
-
-    @ObservationIgnored var onRead: () -> Void = {}
 
     /// High readings of all Macs together. Outdated ones don't count.
     var highCount: Int {
@@ -52,8 +50,7 @@ final class Monitor {
             while true {
                 try? await Task.sleep(for: .seconds(5))
                 reading = sensors.read()
-                others = others.filter { $0.value.heardAt.timeIntervalSinceNow > -86400 }
-                onRead()
+                others = others.filter { $0.value.heardAt.duration(to: .now) < .seconds(86400) }
                 if let hello = try? JSONEncoder().encode(Hello(id: id, name: name, reading: reading)) {
                     radio.send(hello, to: Radio.broadcastAddresses() + tailscaleMacs)
                 }
@@ -68,9 +65,9 @@ final class Monitor {
 
     /// Stays the same across restarts, so that a Mac is never listed twice. Hashed, to keep the real one private.
     private static func hardwareID() -> String {
-        var id = UUID().uuid
+        var id = [UInt8](repeating: 0, count: 16)
         var wait = timespec(tv_sec: 1, tv_nsec: 0)
-        _ = withUnsafeMutableBytes(of: &id) { gethostuuid($0.bindMemory(to: UInt8.self).baseAddress!, &wait) }
-        return withUnsafeBytes(of: id) { Data(SHA256.hash(data: $0)).base64EncodedString() }
+        gethostuuid(&id, &wait)
+        return Data(SHA256.hash(data: id)).base64EncodedString()
     }
 }

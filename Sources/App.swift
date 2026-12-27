@@ -5,7 +5,6 @@ final class HeadcountApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let delegate = HeadcountApp()
     private let monitor = Monitor()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private var shownBadge: Int?
 
     static func main() {
         NSApplication.shared.delegate = delegate
@@ -15,16 +14,13 @@ final class HeadcountApp: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_: Notification) {
         item.menu = NSMenu()
         item.menu?.delegate = self
-        showBadge()
-        monitor.onRead = { [weak self] in self?.showBadge() }
-    }
-
-    /// Counts what is orange or red in the menu.
-    private func showBadge() {
-        let badge = monitor.highCount
-        guard badge != shownBadge else { return }
-        shownBadge = badge
-        item.button?.image = StatusIcon.image(badge: badge)
+        Task {
+            var shown: Int?
+            for await badge in Observations({ self.monitor.highCount }) where badge != shown {
+                shown = badge
+                item.button?.image = StatusIcon.image(badge: badge)
+            }
+        }
     }
 
     /// Fills the menu only while it is open, so that nothing is drawn while it is closed.
@@ -90,10 +86,10 @@ struct MacView: View {
                 Text(isLive ? "Live" : "Outdated").foregroundStyle(.secondary)
             }
             Group {
-                let temperature = reading.temperature ?? 0
+                let degrees = reading.temperature?.formatted(.number.precision(.fractionLength(0))) ?? "–"
                 let memory = Double(reading.memoryUsed) / Double(max(reading.memoryTotal, 1))
                 let disk = 1 - Double(reading.diskFree) / Double(max(reading.diskTotal, 1))
-                row("Temperature", temperature / 110, degrees(reading.temperature), reading.temperatureLevel)
+                row("Temperature", (reading.temperature ?? 0) / 110, "\(degrees)°", reading.temperatureLevel)
                 row("CPU", reading.cpu, reading.cpu.formatted(.percent.precision(.fractionLength(0))), reading.cpuLevel)
                 row("Memory", memory, "\(reading.memoryUsed >> 30) of \(reading.memoryTotal >> 30) GB", reading.memoryLevel)
                 row("Disk", disk, "\(reading.diskFree.formatted(.byteCount(style: .file))) free", reading.diskLevel)
@@ -115,8 +111,4 @@ struct MacView: View {
             Text(text).monospacedDigit().foregroundStyle(warning ?? .primary).frame(width: 104, alignment: .trailing)
         }
     }
-}
-
-func degrees(_ value: Double?) -> String {
-    value.map { "\($0.formatted(.number.precision(.fractionLength(0))))°" } ?? "–°"
 }

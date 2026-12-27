@@ -38,7 +38,7 @@ final class Sensors {
         if disk.map({ $0.readAt.duration(to: .now) > .seconds(60) }) ?? true { disk = Self.readDisk() }
         return Reading(
             cpu: total > 0 ? Double(busy) / Double(total) : 0,
-            temperature: smc?.cpuTemperature(),
+            temperature: smc.cpuTemperature(),
             memoryUsed: Self.memoryUsed(),
             memoryTotal: Int64(ProcessInfo.processInfo.physicalMemory),
             memoryIsTight: Self.memoryIsTight(),
