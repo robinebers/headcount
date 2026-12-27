@@ -5,8 +5,11 @@ cd "$(dirname "$0")"
 
 app=build/Headcount.app
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
+# Compiled from Icon/AppIcon.icon, because that needs all of Xcode:
+# xcrun actool Icon/AppIcon.icon --compile Icon --app-icon AppIcon --platform macosx --target-device mac --minimum-deployment-target 26.0 --output-partial-info-plist /dev/null
+cp Icon/Assets.car Icon/AppIcon.icns "$app/Contents/Resources/"
 swiftc -O -swift-version 6 -target arm64-apple-macos26 Sources/*.swift -o "$app/Contents/MacOS/Headcount"
 codesign --force --sign - "$app"
 

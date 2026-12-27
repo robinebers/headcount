@@ -1,5 +1,7 @@
 # Headcount
 
+![The Headcount menu, showing the readings of three Macs](screenshot.jpg)
+
 A tiny Mac menu bar app that shows the temperature, CPU, memory and free disk space of all your Macs, on each of them.
 
 Open it on two Macs and they find each other. No account, no server, no settings.
