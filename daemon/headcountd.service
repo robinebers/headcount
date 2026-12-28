@@ -1,0 +1,16 @@
+[Unit]
+Description=Headcount Linux monitor
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/headcountd
+EnvironmentFile=-/etc/headcountd.env
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
