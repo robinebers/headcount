@@ -24,7 +24,7 @@ enum Tailscale {
         process.standardError = FileHandle.nullDevice
         guard (try? process.run()) != nil, let data = try? output.fileHandleForReading.readToEnd(),
               let status = try? JSONDecoder().decode(Status.self, from: data) else { return [] }
-        return status.Peer.values.filter { $0.OS == "macOS" && $0.Online }
+        return status.Peer.values.filter { ($0.OS == "macOS" || $0.OS == "linux") && $0.Online }
             .compactMap { $0.TailscaleIPs?.first { $0.contains(".") } }
     }
 }
