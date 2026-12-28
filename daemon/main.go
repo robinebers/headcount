@@ -16,16 +16,36 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+type options struct {
+	addr, pushURL, pushToken string
+	stdio, noUDP             bool
+}
+
+func parseFlags(fs *flag.FlagSet, args []string) (options, error) {
+	var opts options
+	fs.StringVar(&opts.addr, "listen", "127.0.0.1:7980", "HTTP and MCP listen address")
+	fs.BoolVar(&opts.stdio, "stdio", false, "serve MCP on stdin/stdout instead of HTTP")
+	fs.BoolVar(&opts.noUDP, "no-udp", false, "disable LAN and Tailscale discovery")
+	fs.StringVar(&opts.pushURL, "push-url", os.Getenv("HEADCOUNT_PUSH_URL"), "HTTPS ingest URL")
+	pushToken := fs.String("push-token", "", "bearer token for push (defaults to HEADCOUNT_PUSH_TOKEN)")
+	if err := fs.Parse(args); err != nil {
+		return options{}, err
+	}
+	if *pushToken == "" {
+		*pushToken = os.Getenv("HEADCOUNT_PUSH_TOKEN")
+	}
+	opts.pushToken = *pushToken
+	return opts, nil
+}
+
 func main() {
-	addr := flag.String("listen", "127.0.0.1:7980", "HTTP and MCP listen address")
-	stdio := flag.Bool("stdio", false, "serve MCP on stdin/stdout instead of HTTP")
-	noUDP := flag.Bool("no-udp", false, "disable LAN and Tailscale discovery")
-	pushURL := flag.String("push-url", os.Getenv("HEADCOUNT_PUSH_URL"), "HTTPS ingest URL")
-	pushToken := flag.String("push-token", os.Getenv("HEADCOUNT_PUSH_TOKEN"), "bearer token for push")
-	flag.Parse()
-	if *pushURL != "" {
-		u, err := url.Parse(*pushURL)
-		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || *pushToken == "" {
+	opts, err := parseFlags(flag.CommandLine, os.Args[1:])
+	if err != nil {
+		log.Fatal(err)
+	}
+	if opts.pushURL != "" {
+		u, err := url.Parse(opts.pushURL)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || opts.pushToken == "" {
 			log.Fatal("push requires an HTTPS URL and token")
 		}
 	}
@@ -48,7 +68,7 @@ func main() {
 	f.update(h, time.Now())
 
 	var conn *net.UDPConn
-	if !*noUDP {
+	if !opts.noUDP {
 		conn, err = net.ListenUDP("udp4", &net.UDPAddr{Port: port})
 		if err != nil {
 			log.Fatal(err)
@@ -56,13 +76,13 @@ func main() {
 		defer conn.Close()
 		go listen(conn, f)
 	}
-	go monitor(ctx, f, h, last, conn, *pushURL, *pushToken)
+	go monitor(ctx, f, h, last, conn, opts.pushURL, opts.pushToken)
 
-	if *stdio {
+	if opts.stdio {
 		err = f.tools().Run(ctx, &mcp.StdioTransport{})
 	} else {
 		server := &http.Server{
-			Addr:         *addr,
+			Addr:         opts.addr,
 			Handler:      f.handler(os.Getenv("HEADCOUNT_AUTH_TOKEN"), os.Getenv("HEADCOUNT_INGEST_TOKEN")),
 			ReadTimeout:  10 * time.Second,
 			WriteTimeout: 10 * time.Second,
